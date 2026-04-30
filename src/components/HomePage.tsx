@@ -2786,14 +2786,14 @@ export function HomePage() {
               <div className="home-section-header-tight" style={{ textAlign: "center", marginBottom: "40px" }}>
                 <h2 style={{
                   fontFamily: "'Satoshi', sans-serif",
-                  fontSize: "clamp(26px, 3.4vw, 40px)",
+                  fontSize: "clamp(20px, 3vw, 34px)",
                   fontWeight: 900,
                   letterSpacing: "-0.02em",
                   lineHeight: 1.15,
                   margin: 0,
                   color: colors.textDark,
                 }}>
-                  WHAT PEOPLE SAY (Near Misses)
+                  WHAT PEOPLE SAY (<span style={{ color: colors.brandPrimary }}>Near Misses</span>)
                 </h2>
                 <p style={{
                   fontFamily: "'Source Sans 3', sans-serif",

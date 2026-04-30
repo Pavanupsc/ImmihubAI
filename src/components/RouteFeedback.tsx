@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { AppProgressBar } from "next-nprogress-bar";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
 type FaviconState = { stop: () => void };
@@ -19,7 +18,6 @@ function startFaviconLoadingAnimation(): FaviconState {
 
   let frame = 0;
   const tick = () => {
-    // cache-bust in case of aggressive favicon caching
     link.href = `${frames[frame]}?v=${Date.now()}`;
     frame = (frame + 1) % frames.length;
   };
@@ -37,24 +35,43 @@ function startFaviconLoadingAnimation(): FaviconState {
 
 export function RouteFeedback() {
   const pathname = usePathname();
+  const [isLoading, setIsLoading] = useState(false);
   const animRef = useRef<FaviconState | null>(null);
   const lastPathRef = useRef(pathname);
+  const delayRef = useRef<number | null>(null);
 
-  // Start favicon animation on internal navigations (click + back/forward)
+  const showLoading = () => {
+    if (delayRef.current) {
+      window.clearTimeout(delayRef.current);
+      delayRef.current = null;
+    }
+
+    delayRef.current = window.setTimeout(() => {
+      setIsLoading(true);
+      delayRef.current = null;
+    }, 120);
+  };
+
+  const stopLoading = () => {
+    if (delayRef.current) {
+      window.clearTimeout(delayRef.current);
+      delayRef.current = null;
+    }
+    setIsLoading(false);
+    animRef.current?.stop();
+    animRef.current = null;
+  };
+
   useEffect(() => {
     const start = () => {
       animRef.current?.stop();
       animRef.current = startFaviconLoadingAnimation();
-    };
-
-    const stop = () => {
-      animRef.current?.stop();
-      animRef.current = null;
+      showLoading();
     };
 
     const onClickCapture = (e: MouseEvent) => {
       if (e.defaultPrevented) return;
-      if (e.button !== 0) return; // left click only
+      if (e.button !== 0) return;
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
 
       const target = e.target as HTMLElement | null;
@@ -66,7 +83,6 @@ export function RouteFeedback() {
       const href = anchor.getAttribute("href");
       if (!href || href.startsWith("#") || href.startsWith("mailto:") || href.startsWith("tel:")) return;
 
-      // If it's an external link, ignore
       try {
         const url = new URL(anchor.href, window.location.href);
         if (url.origin !== window.location.origin) return;
@@ -82,32 +98,28 @@ export function RouteFeedback() {
     window.addEventListener("click", onClickCapture, true);
     window.addEventListener("popstate", onPopState);
 
-    // stop on mount (fresh load) to ensure static favicon
-    stop();
+    stopLoading();
 
     return () => {
       window.removeEventListener("click", onClickCapture, true);
       window.removeEventListener("popstate", onPopState);
-      stop();
+      stopLoading();
     };
   }, []);
 
-  // Stop favicon animation when the route finishes (pathname updates)
   useEffect(() => {
     if (lastPathRef.current !== pathname) {
-      animRef.current?.stop();
-      animRef.current = null;
+      stopLoading();
       lastPathRef.current = pathname;
     }
   }, [pathname]);
 
   return (
-    <AppProgressBar
-      height="3px"
-      color="#4F9ED6"
-      options={{ showSpinner: false }}
-      shallowRouting
-    />
+    <div className={`route-loading-bar${isLoading ? " route-loading-bar--active" : ""}`} aria-hidden="true">
+      <div className="route-loading-bar__track">
+        <div className="route-loading-bar__progress" />
+      </div>
+    </div>
   );
 }
 
